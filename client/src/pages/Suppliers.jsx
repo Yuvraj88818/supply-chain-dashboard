@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import api from '../services/api';
 import { Search, Plus, MoreVertical, Download } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { exportToCSV } from '../utils/exportCsv';
 
 const Suppliers = () => {
   const [suppliers, setSuppliers] = useState([]);
@@ -89,7 +90,7 @@ const Suppliers = () => {
           <p className="text-textMuted text-sm">Manage your supply chain partners</p>
         </div>
         <div className="flex items-center gap-3">
-          <button className="btn-secondary flex items-center gap-2">
+          <button onClick={() => exportToCSV(suppliers, 'suppliers_report')} className="btn-secondary flex items-center gap-2">
             <Download size={18} /> Export CSV
           </button>
           <button onClick={() => setShowModal(true)} className="btn-primary flex items-center gap-2">

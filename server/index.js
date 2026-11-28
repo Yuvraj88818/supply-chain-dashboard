@@ -4,7 +4,7 @@ const cors = require('cors');
 const morgan = require('morgan');
 
 const authRoutes = require('./routes/auth');
-// TODO: import other routes
+const { ensureDemoData } = require('./seedData');
 
 const app = express();
 
@@ -30,6 +30,13 @@ app.use((err, req, res, next) => {
 });
 
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-});
+
+ensureDemoData()
+  .catch((err) => {
+    console.error('Demo auto-seed warning:', err.message);
+  })
+  .finally(() => {
+    app.listen(PORT, () => {
+      console.log(`Server running on port ${PORT}`);
+    });
+  });

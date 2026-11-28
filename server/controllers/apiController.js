@@ -17,7 +17,20 @@ const getSupplierById = async (req, res) => {
 
 const createSupplier = async (req, res) => {
   try {
-    const data = await prisma.supplier.create({ data: req.body });
+    const {
+      name,
+      company,
+      email,
+      phone = 'N/A',
+      address = 'N/A',
+      country,
+      rating = 4.5,
+      status = 'Active',
+      products = 'General Supplies',
+    } = req.body;
+    const data = await prisma.supplier.create({
+      data: { name, company, email, phone, address, country, rating, status, products },
+    });
     res.status(201).json(data);
   } catch (error) { res.status(500).json({ error: error.message }); }
 };
@@ -46,7 +59,25 @@ const getWarehouses = async (req, res) => {
 
 const createWarehouse = async (req, res) => {
   try {
-    const data = await prisma.warehouse.create({ data: req.body });
+    const {
+      name,
+      location,
+      capacity,
+      usedCapacity,
+      currentLoad,
+      managerName = 'Operations Manager',
+      contactNumber = 'N/A',
+    } = req.body;
+    const data = await prisma.warehouse.create({
+      data: {
+        name,
+        location,
+        capacity: Number(capacity),
+        usedCapacity: Number(usedCapacity ?? currentLoad ?? 0),
+        managerName,
+        contactNumber,
+      },
+    });
     res.status(201).json(data);
   } catch (error) { res.status(500).json({ error: error.message }); }
 };
@@ -75,7 +106,29 @@ const getInventory = async (req, res) => {
 
 const createInventory = async (req, res) => {
   try {
-    const data = await prisma.inventory.create({ data: req.body });
+    const {
+      productName,
+      sku,
+      category = 'General',
+      quantity,
+      minStock = 10,
+      unitPrice,
+      price,
+      warehouseId,
+      supplierId,
+    } = req.body;
+    const data = await prisma.inventory.create({
+      data: {
+        productName,
+        sku,
+        category,
+        quantity: Number(quantity),
+        minStock: Number(minStock),
+        unitPrice: Number(unitPrice ?? price ?? 0),
+        warehouseId,
+        supplierId,
+      },
+    });
     res.status(201).json(data);
   } catch (error) { res.status(500).json({ error: error.message }); }
 };
@@ -104,7 +157,43 @@ const getShipments = async (req, res) => {
 
 const createShipment = async (req, res) => {
   try {
-    const data = await prisma.shipment.create({ data: req.body });
+    const {
+      trackingId,
+      destination,
+      shipmentDate,
+      expectedDelivery,
+      estimatedDelivery,
+      status = 'Pending',
+      priority = 'Standard',
+      shippingCost = 0,
+      warehouseId,
+      originId,
+      supplierId,
+    } = req.body;
+
+    let resolvedSupplierId = supplierId;
+    if (!resolvedSupplierId) {
+      const firstSupplier = await prisma.supplier.findFirst();
+      if (!firstSupplier) {
+        return res.status(400).json({ error: 'Please create a supplier before creating a shipment.' });
+      }
+      resolvedSupplierId = firstSupplier.id;
+    }
+
+    const expected = expectedDelivery || estimatedDelivery || new Date();
+    const data = await prisma.shipment.create({
+      data: {
+        trackingId,
+        destination,
+        shipmentDate: shipmentDate ? new Date(shipmentDate) : new Date(),
+        expectedDelivery: new Date(expected),
+        status,
+        priority,
+        shippingCost: Number(shippingCost),
+        warehouseId: warehouseId || originId,
+        supplierId: resolvedSupplierId,
+      },
+    });
     res.status(201).json(data);
   } catch (error) { res.status(500).json({ error: error.message }); }
 };
@@ -152,7 +241,7 @@ const getDashboard = async (req, res) => {
 const getAnalytics = async (req, res) => {
   try {
     const allShipments = await prisma.shipment.findMany({
-      orderBy: { estimatedDelivery: 'asc' }
+      orderBy: { expectedDelivery: 'asc' }
     });
 
     // Group by month
@@ -162,9 +251,9 @@ const getAnalytics = async (req, res) => {
     };
 
     allShipments.forEach(s => {
-      if (s.estimatedDelivery) {
-        const date = new Date(s.estimatedDelivery);
-        const monthName = date.toLocaleString('default', { month: 'short' });
+      if (s.expectedDelivery) {
+        const date = new Date(s.expectedDelivery);
+        const monthName = date.toLocaleString('en-US', { month: 'short' });
         if (monthCounts[monthName] !== undefined) {
           monthCounts[monthName]++;
         }

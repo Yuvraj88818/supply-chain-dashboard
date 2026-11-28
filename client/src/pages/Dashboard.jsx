@@ -10,13 +10,27 @@ const COLORS = ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6'];
 
 const Dashboard = () => {
   const [stats, setStats] = useState(null);
+  const [monthlyData, setMonthlyData] = useState([
+    { name: 'Jan', deliveries: 0 },
+    { name: 'Feb', deliveries: 0 },
+    { name: 'Mar', deliveries: 0 },
+    { name: 'Apr', deliveries: 0 },
+    { name: 'May', deliveries: 0 },
+    { name: 'Jun', deliveries: 0 },
+  ]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchDashboard = async () => {
       try {
-        const { data } = await api.get('/dashboard');
-        setStats(data);
+        const [dashRes, analyticsRes] = await Promise.all([
+          api.get('/dashboard'),
+          api.get('/analytics'),
+        ]);
+        setStats(dashRes.data);
+        if (analyticsRes.data?.monthlyDeliveries?.length) {
+          setMonthlyData(analyticsRes.data.monthlyDeliveries);
+        }
       } catch (error) {
         console.error('Error fetching dashboard stats', error);
       } finally {
@@ -38,15 +52,6 @@ const Dashboard = () => {
     { name: 'Pending', value: stats?.pendingShipments || 0 },
     { name: 'Delivered', value: stats?.deliveredShipments || 0 },
     { name: 'Delayed', value: stats?.delayedShipments || 0 },
-  ];
-
-  const monthlyData = [
-    { name: 'Jan', deliveries: 40 },
-    { name: 'Feb', deliveries: 30 },
-    { name: 'Mar', deliveries: 55 },
-    { name: 'Apr', deliveries: 48 },
-    { name: 'May', deliveries: 60 },
-    { name: 'Jun', deliveries: 70 },
   ];
 
   const StatCard = ({ title, value, icon: Icon, color, subtitle }) => (
